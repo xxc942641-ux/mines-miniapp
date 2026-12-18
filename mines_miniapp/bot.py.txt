@@ -1,0 +1,48 @@
+import asyncio
+from aiogram import Bot, Dispatcher
+from aiogram.filters import Command
+from aiogram.types import Message
+
+from config import BOT_TOKEN
+from db import init_db, get_balance
+from games import mines_new_field, mines_multiplier, upgrade_multiplier, upgrade_roll
+from payments_stars import setup_stars
+from payments_ton import setup_ton
+
+dp = Dispatcher()
+
+@dp.message(Command("start"))
+async def start(message: Message):
+    bal = get_balance(message.from_user.id)
+    await message.answer(
+        f"Баланс: {bal} фишек\n"
+        f"/buy — пополнить Stars\n"
+        f"/mines — играть в Мины\n"
+        f"/upgrade — Апгрейд\n"
+        f"/withdraw — вывод TON"
+    )
+
+@dp.message(Command("mines"))
+async def mines_start(message: Message):
+    # Упрощённо: создаём поле и показываем первую клетку
+    field = mines_new_field(4)
+    await message.answer(f"Поле создано (4 мины). Открыто 0 клеток. Множитель: x1.0")
+
+@dp.message(Command("upgrade"))
+async def upgrade_start(message: Message):
+    mult = upgrade_multiplier(0.5)
+    win = upgrade_roll(0.5)
+    await message.answer(
+        f"Апгрейд: шанс 50%, множитель x{mult}\n"
+        f"Результат: {'✅ Выигрыш' if win else '❌ Проигрыш'}"
+    )
+
+async def main():
+    init_db()
+    bot = Bot(BOT_TOKEN)
+    setup_stars(dp)
+    setup_ton(dp)
+    await dp.start_polling(bot)
+
+if __name__ == "__main__":
+    asyncio.run(main())

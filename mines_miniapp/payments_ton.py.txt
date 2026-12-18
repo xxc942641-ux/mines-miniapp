@@ -1,0 +1,45 @@
+import asyncio
+import aiohttp
+from aiogram import Bot, Dispatcher
+from aiogram.filters import Command
+from aiogram.types import Message, CallbackQuery
+
+from db import reserve_payout, add_balance
+from config import MERCHANT_WALLET, TONCENTER_API, TONCENTER_KEY
+
+# ---------- ПРИЁМ TON (проверка on-chain) ----------
+async def check_ton_deposits(user_id: int, last_lt: int = 0) -> list[dict]:
+    """Возвращает список новых входящих транзакций на MERCHANT_WALLET."""
+    async with aiohttp.ClientSession() as session:
+        async with session.get(
+            f"{TONCENTER_API}/getTransactions",
+            params={"address": MERCHANT_WALLET, "lt": last_lt, "api_key": TONCENTER_KEY},
+        ) as resp:
+            data = await resp.json()
+            return data.get("result", [])
+
+# ---------- ВЫВОД TON ----------
+async def send_ton_payout(user_id: int, amount_ton: float, idem_key: str) -> bool:
+    """
+    Отправляет TON на подтверждённый адрес пользователя.
+    Здесь — заглушка; в реальном коде используйте tonutils / pytonpay для подписи.
+    """
+    payout_id = reserve_payout(user_id, amount_ton, idem_key)
+    if payout_id is None:
+        return False  # уже обработано (идемпотентность)
+    # TODO: подписать и отправить транзакцию через TON-кошелёк
+    # После подтверждения: обновить payouts.status = 'sent', tx_hash = ...
+    return True
+
+def setup_ton(dp: Dispatcher):
+    @dp.message(Command("withdraw"))
+    async def withdraw_handler(message: Message, bot: Bot):
+        user_id = message.from_user.id
+        # TODO: запросить сумму и адрес, проверить баланс
+        # idem_key должен быть уникальным для каждого запроса на вывод
+        idem_key = f"withdraw-{user_id}-{message.message_id}"
+        ok = await send_ton_payout(user_id, 0.1, idem_key)
+        if ok:
+            await message.answer("✅ Заявка на вывод TON создана.")
+        else:
+            await message.answer("⚠️ Заявка уже обработана или ошибка.")

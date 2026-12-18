@@ -1,0 +1,48 @@
+import os
+from aiogram import Bot, Dispatcher
+from aiogram.filters import Command
+from aiogram.types import Message
+from aiogram_stars import Checkout, MemoryStorage, Payment, RejectPayment, StarsPayments
+
+from db import add_balance
+from config import STARS_SECRET
+
+async def check_stars_payment(checkout: Checkout) -> None:
+    if checkout.amount < 1:
+        raise RejectPayment("Сумма слишком мала")
+
+async def on_stars_paid(payment: Payment, message: Message) -> None:
+    # payment.amount — количество Stars
+    # 1 Star = 1 фишка (можете изменить курс)
+    user_id = payment.user_id
+    amount = payment.amount
+    # external_id = telegram_payment_charge_id, гарантирует идемпотентность
+    add_balance(
+        user_id=user_id,
+        delta=amount,
+        reason="stars_topup",
+        external_id=payment.telegram_payment_charge_id,
+    )
+    await message.answer(f"✅ Получено {amount} Stars. Баланс пополнен на {amount} фишек.")
+
+stars = StarsPayments(
+    MemoryStorage(),
+    secret=STARS_SECRET,
+    check=check_stars_payment,
+    on_paid=on_stars_paid,
+)
+
+def setup_stars(dp: Dispatcher):
+    stars.setup(dp)
+
+    @dp.message(Command("buy"))
+    async def buy_stars(message: Message, bot: Bot):
+        order_id = f"stars-{message.from_user.id}-{message.message_id}"
+        await stars.send_invoice(
+            bot,
+            message.chat.id,
+            order_id=order_id,
+            amount=50,  # 50 Stars
+            title="Пополнение баланса",
+            description="50 фишек за 50 Stars",
+        )

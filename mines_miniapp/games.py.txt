@@ -1,0 +1,23 @@
+import random
+
+# ---------- МИНЫ (поле 4x4) ----------
+MINE_FIELD_SIZE = 16
+
+def mines_new_field(mine_count: int) -> set[int]:
+    return set(random.sample(range(MINE_FIELD_SIZE), mine_count))
+
+def mines_multiplier(opened: int, mine_count: int) -> float:
+    """Множитель растёт с каждой открытой безопасной клеткой."""
+    if opened == 0:
+        return 1.0
+    safe_total = MINE_FIELD_SIZE - mine_count
+    # простая формула: чем больше открыто, тем выше множитель
+    return round(1.0 + (opened / safe_total) * (mine_count * 0.5), 2)
+
+# ---------- АПГРЕЙД ----------
+def upgrade_multiplier(chance: float) -> float:
+    """chance: 0.1 ~ 0.9. Чем ниже шанс, тем выше множитель."""
+    return round(1.0 / chance * 0.95, 2)  # 5% house edge
+
+def upgrade_roll(chance: float) -> bool:
+    return random.random() < chance

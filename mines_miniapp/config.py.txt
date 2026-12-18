@@ -1,0 +1,15 @@
+import os
+
+BOT_TOKEN = os.environ["1780250737:xyqQqW2BO8BpK4VOJif2Zpa265INOLgpXVl"]
+STARS_SECRET = os.environ["STARS_SECRET"]          # минимум 16 байт
+TON_PROOF_SECRET = os.environ["TON_PROOF_SECRET"]  # HMAC-ключ для challenge
+
+# Кошелёк, на который пользователи вносят TON (ваш merchant wallet)
+MERCHANT_WALLET = os.environ["MERCHANT_WALLET"]
+
+# Кошелёк, с которого вы отправляете TON пользователям (payout wallet)
+PAYOUT_WALLET_MNEMONIC = os.environ["PAYOUT_WALLET_MNEMONIC"]
+
+APP_DOMAIN = os.environ.get("APP_DOMAIN", "your-app.example.com")
+TONCENTER_API = "https://toncenter.com/api/v2"
+TONCENTER_KEY = os.environ.get("TONCENTER_KEY", "")

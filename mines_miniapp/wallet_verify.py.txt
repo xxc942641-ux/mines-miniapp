@@ -1,0 +1,24 @@
+from nacl.exceptions import BadSignatureError
+from tonutils.tonconnect.models import TonProofPayloadDto
+from tonutils.tonconnect.utils.signing import VerifyTonProof
+
+from config import TON_PROOF_SECRET, APP_DOMAIN
+
+def verify_ton_proof(raw_payload: dict) -> bool:
+    """
+    raw_payload — данные, полученные от фронтенда после подключения кошелька.
+    Проверяет 5 условий: publicKey, address, timestamp, domain, подпись.
+    """
+    try:
+        payload = TonProofPayloadDto.model_validate(raw_payload)
+        # В синхронном контексте используем asyncio.run, в async — await
+        import asyncio
+        asyncio.get_event_loop().run_until_complete(
+            VerifyTonProof(payload).verify(
+                allowed_domains=[APP_DOMAIN],
+                valid_auth_time=15 * 60,
+            )
+        )
+        return True
+    except BadSignatureError:
+        return False
